@@ -1,4 +1,6 @@
 import 'dotenv/config';
+import { homedir } from 'os';
+import { resolve } from 'path';
 
 export const config = {
   feishu: {
@@ -7,7 +9,9 @@ export const config = {
   },
   claude: {
     cliPath: process.env.CLAUDE_CLI_PATH || 'claude',
-    skipPermissions: process.env.CLAUDE_SKIP_PERMISSIONS === 'true',
+    permissionMode: process.env.PERMISSION_MODE || 'bypassPermissions',
   },
+  defaultModel: process.env.DEFAULT_MODEL || '',
+  defaultCwd: process.env.DEFAULT_CWD || homedir(),
   logLevel: process.env.LOG_LEVEL || 'info',
 };

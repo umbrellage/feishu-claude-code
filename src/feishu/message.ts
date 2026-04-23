@@ -4,6 +4,11 @@ import { join, resolve } from 'path';
 import { feishuClient } from './auth.js';
 import { logger } from '../utils/logger.js';
 
+export interface ImageData {
+  base64: string;
+  mediaType: string;
+}
+
 export interface FeishuMessage {
   messageId: string;
   chatId: string;
@@ -105,22 +110,25 @@ function extractPostContent(content: Record<string, unknown>, imageKeys: string[
   return parts.join('').trim();
 }
 
-// 下载飞书图片到本地（用户发送的图片用 messageResource API）
-export async function downloadImage(messageId: string, imageKey: string): Promise<string | null> {
+// 下载飞书图片并转 base64
+export async function downloadImageAsBase64(messageId: string, imageKey: string): Promise<ImageData | null> {
   try {
     await mkdir(TMP_DIR, { recursive: true });
-
-    const filePath = join(TMP_DIR, `${imageKey}.png`);
+    const tmpPath = join(TMP_DIR, `${imageKey}.png`);
 
     const resp = await feishuClient.im.messageResource.get({
       path: { message_id: messageId, file_key: imageKey },
       params: { type: 'image' },
     });
 
-    await resp.writeFile(filePath);
+    await resp.writeFile(tmpPath);
 
-    logger.info(`图片已下载: ${filePath}`);
-    return filePath;
+    const { readFile } = await import('fs/promises');
+    const buf = await readFile(tmpPath);
+    const base64 = buf.toString('base64');
+
+    logger.info(`图片已下载转 base64: ${tmpPath} (${buf.length} bytes)`);
+    return { base64, mediaType: 'image/png' };
   } catch (e) {
     logger.error('下载图片失败:', e);
     return null;
